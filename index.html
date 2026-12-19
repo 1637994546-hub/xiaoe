@@ -29,26 +29,27 @@ return '<div class="aligned-row">'+left+mid+right+'</div>'}
 function orderedP3(){return [...p3].sort((a,b)=>(Number(a.issue)-Number(b.issue))*($('order').value==='asc'?1:-1))}
 function render(){
 $('p3count').textContent=p3.length;$('d3latest').textContent=d3[0]?.issue||'—';$('d3time').textContent=new Date().toLocaleTimeString();
-const left=orderedP3().slice(0,6),right=[...d3].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,5);
-$('alignedRows').innerHTML=Array.from({length:6},(_,i)=>rowHtml(left[i],right[i],i,i===5)).join('');
+const right=[...d3].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,5);
+$('latestCount').textContent=right.length;
 findMatches();
 }
 function findMatches(){
-const mode=$('mode').value,ps=[...p3].sort((a,b)=>Number(b.issue)-Number(a.issue)),ds=[...d3].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,5),out=[];
-if(ds.length===5&&consecutive(ds)){
- for(let i=0;i<=ps.length-6;i++){
-  const six=ps.slice(i,i+6);if(six.length!==6||!consecutive(six))continue;
-  const ordered=$('order').value==='asc'?[...six].reverse():six;
-  const comparisons=ds.map((r,k)=>{const l=ordered[k],same=overlap(l.number,r.number),sp=span(l.number)===span(r.number);return{l,r,same,sp,pass:mode==='span'?sp:same>=2}});
-  if(comparisons.every(x=>x.pass))out.push({six:ordered,comparisons});
- }
+const mode=$('mode').value,ps=[...p3].sort((a,b)=>Number(b.issue)-Number(a.issue)),ds=[...d3].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,5);
+const qualifies=(l,r)=>mode==='span'?span(l.number)===span(r.number):overlap(l.number,r.number)>=2;
+const hits=ps.map(l=>({l,r:ds.find(r=>qualifies(l,r))||null})).filter(x=>x.r);
+const runs=[];let run=[];
+for(const hit of hits){
+ if(run.length===0||Number(run[run.length-1].l.issue)-Number(hit.l.issue)===1)run.push(hit);
+ else{if(run.length>=6)runs.push(run);run=[hit]}
 }
+if(run.length>=6)runs.push(run);
+const groups=[];
+for(const r of runs)for(let i=0;i+5<r.length;i+=6)groups.push(r.slice(i,i+6));
+const ordered=g=>$('order').value==='asc'?[...g].reverse():g;
 const title=mode==='span'?'跨度相同':'至少两个数字相同';
-$('matches').innerHTML=out.length?
-'<div class="muted">共找到 '+out.length+' 组排列三连续6期历史窗口，均与福彩3D最近5期逐期满足“'+title+'”。下方最多显示200组；每组第6行右侧为 ***。</div>'+
-out.slice(0,200).map((g,k)=>'<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>连续6期排列三 ✓ · 福彩3D最近5期 ✓</span></div>'+
-g.six.map((l,i)=>rowHtml(l,g.comparisons[i]?.r,i,i===5)).join('')+'</div>').join('')
-:'<div class="empty">目前没有找到符合条件的组合。请确认排列三历史数据已完整载入，且福彩3D最近5期齐全。</div>';
+const renderGroup=(g,k)=>'<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>排列三连续6期 · '+title+'</span></div>'+ordered(g).map((x,i)=>rowHtml(x.l,x.r,i,i===5)).join('')+'</div>';
+$('alignedRows').innerHTML=groups.length?renderGroup(groups[0],0):'<div class="empty">暂未找到连续6期的匹配组合。已扫描全部排列三历史记录。</div>';
+$('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三全部 '+ps.length+' 期历史数据，与福彩3D最近 '+ds.length+' 期逐期比较。共找到 '+groups.length+' 组连续6期匹配（每个排列三号码匹配最近5期中符合条件的福彩3D号码；每组第6行右侧以 *** 隐藏）。</div>'+groups.map(renderGroup).join(''):'<div class="empty">当前条件下没有连续6期的匹配组合。可切换“跨度相同 / 相同数字至少2个”或排列三顺序后重新刷新。</div>';
 }
 async function trySource(type){
 const file=type==='p3'?'pl3.json':'fc3d.json',urls=['./data/'+file,'https://raw.githubusercontent.com/1637994546-hub/xiaoe/main/data/'+file,'https://cdn.jsdelivr.net/gh/1637994546-hub/xiaoe@main/data/'+file];
