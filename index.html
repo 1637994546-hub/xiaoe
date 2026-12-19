@@ -30,7 +30,7 @@ function orderedP3(){return [...p3].sort((a,b)=>(Number(a.issue)-Number(b.issue)
 function render(){
 $('p3count').textContent=p3.length;$('d3latest').textContent=d3[0]?.issue||'—';$('d3time').textContent=new Date().toLocaleTimeString();
 const right=[...d3].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,5);
-$('latestCount').textContent=right.length;
+
 findMatches();
 }
 function findMatches(){
