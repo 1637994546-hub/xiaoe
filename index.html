@@ -52,18 +52,18 @@ function findMatches(){
    const win=ps.slice(i,i+6);
    if(!consecutive(win))continue;
    const flags=ds.map((r,j)=>qualifies(win[j],r));
-   let run=0,best=0;
-   for(const ok of flags){run=ok?run+1:0;best=Math.max(best,run)}
-   if(best>=4){
+   // 6行窗口按行比较：允许中间1至2行不匹配，只要求5个真实开奖对比中至少4行满足。
+   const matchedCount=flags.filter(Boolean).length;
+   if(matchedCount>=4){
     groups.push([...win.slice(0,5).map((l,j)=>({l,r:ds[j]})),{l:win[5],r:null}]);
    }
   }
  }
  const title=mode==='span'?'跨度相同':'至少两个数字相同';
- const renderGroup=(g,k)=>'<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>排列三连续6期 · 至少连续4期'+title+'</span></div>'+g.map((x,i)=>rowHtml(x.l,x.r,i,i===5,mode)).join('')+'</div>';
+ const renderGroup=(g,k)=>'<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>排列三连续6期 · 至少4行匹配'+title+'</span></div>'+g.map((x,i)=>rowHtml(x.l,x.r,i,i===5,mode)).join('')+'</div>';
  const rightOnly=ds.map((r,i)=>rowHtml(null,r,i,false,mode)).join('')+rowHtml(null,null,5,true,mode);
  $('alignedRows').innerHTML='<div class="match"><div class="matchhead"><span>福彩3D最近5期 + 第6行预测</span><span>旧期 → 新期</span></div>'+rightOnly+'</div>';
- $('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三全部 '+ps.length+' 期历史数据。每组固定输出6行：左侧6期连续号码；右侧最新5期真实开奖号码，第6行以***代替。前5行中出现连续4期或5期符合所选条件即纳入。共找到 '+groups.length+' 组。</div>'+groups.map(renderGroup).join(''):'<div class="empty">暂未找到符合条件的6行组合。右侧最新5期号码和第6行***仍会显示；可切换跨度或数字条件后重新筛选。</div>';
+ $('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三全部 '+ps.length+' 期历史数据。每组固定输出6行：左侧6期连续号码；右侧最新5期真实开奖号码，第6行以***代替。前5行中至少4行符合所选条件即可纳入，允许中间1至2行不匹配。共找到 '+groups.length+' 组。</div>'+groups.map(renderGroup).join(''):'<div class="empty">暂未找到符合条件的6行组合。右侧最新5期号码和第6行***仍会显示；可切换跨度或数字条件后重新筛选。</div>';
 }
 async function trySource(type){
  const file=type==='p3'?'pl3.json':'fc3d.json';
