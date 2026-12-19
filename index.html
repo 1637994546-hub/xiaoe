@@ -60,22 +60,62 @@ function findMatches(){
  $('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三全部 '+ps.length+' 期历史数据，匹配福彩3D最新5个不同期号（按期号去重、旧→新升序）。连续4期或5期符合条件即可输出；连续6期及以上会通过重叠窗口继续扫描。共找到 '+groups.length+' 组匹配。</div>'+groups.map(renderGroup).join(''):'<div class="empty">暂未找到连续4期及以上的匹配组合。右侧最新5期开奖号码仍会显示；可切换“跨度相同 / 相同数字至少2个”或排列三顺序重新筛选。</div>';
 }
 async function trySource(type){
-const file=type==='p3'?'pl3.json':'fc3d.json',urls=['./data/'+file,'https://raw.githubusercontent.com/1637994546-hub/xiaoe/main/data/'+file,'https://cdn.jsdelivr.net/gh/1637994546-hub/xiaoe@main/data/'+file];
-let errors=[];
-for(const url of urls){try{const r=await fetch(url+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();const a=clean(findRows(j));if(!a.length)throw Error('读取成功但没有识别到有效号码');return a}catch(e){errors.push(e.message||String(e))}}
-throw Error(errors.join(' / '));
+ const file=type==='p3'?'pl3.json':'fc3d.json';
+ const urls=[
+  './data/'+file,
+  'https://raw.githubusercontent.com/1637994546-hub/xiaoe/main/data/'+file,
+  'https://cdn.jsdelivr.net/gh/1637994546-hub/xiaoe@main/data/'+file,
+  'https://api.github.com/repos/1637994546-hub/xiaoe/contents/data/'+file
+ ];
+ const errors=[];
+ for(const base of urls){
+  try{
+   const url=base+(base.includes('?')?'&':'?')+'v='+Date.now();
+   const r=await fetch(url,{cache:'no-store',headers:{'Accept':'application/json'}});
+   if(!r.ok)throw Error('HTTP '+r.status);
+   let j=await r.json();
+   // GitHub Contents API returns base64 in content; decode it before parsing.
+   if(!Array.isArray(j)&&j&&typeof j.content==='string'&&j.encoding==='base64'){
+    const bytes=Uint8Array.from(atob(j.content.replace(/\\s/g,'')),ch=>ch.charCodeAt(0));
+    j=JSON.parse(new TextDecoder().decode(bytes));
+   }
+   const rows=Array.isArray(j)?j:findRows(j);
+   const parsed=clean(rows||[]);
+   if(!parsed.length)throw Error('接口有响应，但未解析到有效期号和3位号码');
+   return uniqueRows(parsed);
+  }catch(e){errors.push((base.split('/').slice(-2).join('/')||base)+': '+(e.message||String(e)))}
+ }
+ throw Error(errors.join('；'));
+}
+function refreshView(){
+ const ds=latestFiveD3();
+ $('p3count').textContent=uniqueRows(p3).length;
+ $('d3latest').textContent=ds.length?ds[ds.length-1].issue:'—';
+ $('d3time').textContent=new Date().toLocaleTimeString();
+ findMatches();
 }
 async function refresh(){
-if(refreshing)return;refreshing=true;$('refresh').disabled=true;$('loadState').textContent='正在更新最新开奖数据…';$('updated').textContent='正在连接数据源…';
-try{
-const results=await Promise.allSettled([trySource('p3'),trySource('d3')]);let errs=[];
-if(results[0].status==='fulfilled')p3=uniqueRows(results[0].value);else errs.push('排列三：'+results[0].reason.message);
-if(results[1].status==='fulfilled')d3=uniqueRows(results[1].value);else errs.push('福彩3D：'+results[1].reason.message);
-if(!p3.length||!d3.length)throw Error(errs.join('；')||'开奖数据为空');
-$('loadState').textContent='更新成功：排列三 '+p3.length+' 期；福彩3D最新5期已更新'+(errs.length?'（部分数据源失败）':'');
-$('updated').textContent='最后刷新 '+new Date().toLocaleString();render();
-}catch(e){$('loadState').textContent='刷新失败：'+e.message;$('matches').innerHTML='<div class="empty error">数据刷新失败。请稍后重试；也可以在下方粘贴历史JSON导入。</div>'}
-finally{refreshing=false;$('refresh').disabled=false}
+ if(refreshing)return;
+ refreshing=true;$('refresh').disabled=true;
+ $('loadState').textContent='正在分别读取两种彩票数据…';
+ $('updated').textContent='正在连接数据源…';
+ const results=await Promise.allSettled([trySource('p3'),trySource('d3')]);
+ const errors=[];
+ if(results[0].status==='fulfilled')p3=results[0].value;
+ else errors.push('排列三读取失败：'+results[0].reason.message);
+ if(results[1].status==='fulfilled')d3=results[1].value;
+ else errors.push('福彩3D读取失败：'+results[1].reason.message);
+ refreshView();
+ const rightCount=latestFiveD3().length;
+ if(rightCount){
+  $('loadState').textContent='福彩3D已载入 '+rightCount+' 期号码'+(p3.length?'；排列三已载入 '+p3.length+' 期':'；排列三暂不可用');
+  $('updated').textContent='最后刷新 '+new Date().toLocaleString();
+ }else{
+  $('loadState').textContent='未能读取福彩3D号码';
+  $('updated').textContent=errors.join('；')||'数据源无有效返回';
+ }
+ if(errors.length)$('matches').insertAdjacentHTML('afterbegin','<div class="warn">'+errors.join('；')+'</div>');
+ refreshing=false;$('refresh').disabled=false;
 }
 $('refresh').onclick=refresh;$('mode').onchange=findMatches;$('order').onchange=render;
 $('import').onclick=()=>{try{if($('p3json').value.trim())p3=uniqueRows(clean(JSON.parse($('p3json').value)));if($('d3json').value.trim())d3=uniqueRows(clean(JSON.parse($('d3json').value)));$('loadState').textContent='已导入手动数据';$('updated').textContent='导入 '+new Date().toLocaleString();render()}catch(e){alert('JSON格式错误：'+e.message)}};
