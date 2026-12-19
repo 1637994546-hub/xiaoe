@@ -40,24 +40,27 @@ function render(){
  findMatches();
 }
 function findMatches(){
- const mode=$('mode').value,ps=orderedP3(),ds=latestFiveD3();
+ const mode=$('mode').value;
+ const ps=uniqueRows(p3).sort((a,b)=>Number(a.issue)-Number(b.issue));
+ const ds=latestFiveD3();
  const qualifies=(l,r)=>mode==='span'?span(l.number)===span(r.number):overlap(l.number,r.number)>=2;
  const groups=[];
- // 连续4期及以上均可匹配；最多按右侧5期逐行比较，连续6期及以上会拆成重叠窗口，不会被漏掉。
+ // 右侧最新5期固定旧→新；扫描其所有连续4期和5期子窗口，不只比较最后4期。
  for(let len=4;len<=Math.min(5,ds.length);len++){
-  const right=ds.slice(ds.length-len);
-  for(let i=0;i+len<=ps.length;i++){
-   const win=ps.slice(i,i+len);
-   if(!consecutive(win))continue;
-   if(win.every((l,j)=>qualifies(l,right[j])))groups.push(win.map((l,j)=>({l,r:right[j]})));
+  for(let d=0;d+len<=ds.length;d++){
+   const right=ds.slice(d,d+len);
+   for(let i=0;i+len<=ps.length;i++){
+    const win=ps.slice(i,i+len);
+    if(!consecutive(win))continue;
+    if(win.every((l,j)=>qualifies(l,right[j])))groups.push(win.map((l,j)=>({l,r:right[j]})));
+   }
   }
  }
  const title=mode==='span'?'跨度相同':'至少两个数字相同';
  const renderGroup=(g,k)=>'<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>排列三连续'+g.length+'期 · '+title+'</span></div>'+g.map((x,i)=>rowHtml(x.l,x.r,i,false,mode)).join('')+'</div>';
- // 即使左侧暂时没有符合条件的组合，也必须显示右侧真实的最新5期号码。
  const rightOnly=ds.map((r,i)=>rowHtml(null,r,i,false,mode)).join('');
  $('alignedRows').innerHTML='<div class="match"><div class="matchhead"><span>福彩3D最新5期真实开奖号码</span><span>旧期 → 新期</span></div>'+rightOnly+'</div>';
- $('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三全部 '+ps.length+' 期历史数据，匹配福彩3D最新5个不同期号（按期号去重、旧→新升序）。连续4期或5期符合条件即可输出；连续6期及以上会通过重叠窗口继续扫描。共找到 '+groups.length+' 组匹配。</div>'+groups.map(renderGroup).join(''):'<div class="empty">暂未找到连续4期及以上的匹配组合。右侧最新5期开奖号码仍会显示；可切换“跨度相同 / 相同数字至少2个”或排列三顺序重新筛选。</div>';
+ $('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三全部 '+ps.length+' 期历史数据，并逐一比较福彩3D最新5期的所有连续4期、5期窗口（均按旧→新对齐）。共找到 '+groups.length+' 组匹配。</div>'+groups.map(renderGroup).join(''):'<div class="empty">暂未找到连续4期及以上的匹配组合。右侧最新5期开奖号码仍会显示；可切换匹配条件后重新筛选。</div>';
 }
 async function trySource(type){
  const file=type==='p3'?'pl3.json':'fc3d.json';
@@ -76,7 +79,7 @@ async function trySource(type){
    let j=await r.json();
    // GitHub Contents API returns base64 in content; decode it before parsing.
    if(!Array.isArray(j)&&j&&typeof j.content==='string'&&j.encoding==='base64'){
-    const bytes=Uint8Array.from(atob(j.content.replace(/\\s/g,'')),ch=>ch.charCodeAt(0));
+    const bytes=Uint8Array.from(atob(j.content.replace(/\s/g,'')),ch=>ch.charCodeAt(0));
     j=JSON.parse(new TextDecoder().decode(bytes));
    }
    const rows=Array.isArray(j)?j:findRows(j);
