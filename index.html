@@ -3,13 +3,13 @@
 <style>
 :root{--navy:#17345f;--blue:#1769bd;--red:#c8323c;--gold:#d6a72e;--bg:#f2f5fa;--line:#e4e9f1;--muted:#78869a}*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#1d2b40}.wrap{max-width:1180px;margin:auto;padding:18px}.top{background:linear-gradient(120deg,#10284d,#24528a);color:white;padding:22px;border-radius:18px;box-shadow:0 8px 24px #17345f22}.top h1{font-size:23px;margin:0 0 8px}.top p{margin:0;color:#d5e3f7;font-size:13px}.status{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}.pill{background:#ffffff20;border:1px solid #ffffff30;border-radius:30px;padding:6px 11px;font-size:12px}.toolbar,.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 3px 12px #142b4c08}.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.field{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}select,input,button{font:inherit;border:1px solid #d8e0eb;border-radius:9px;padding:9px 11px;background:white;color:#1d2b40}button{background:#174f91;color:white;border:0;cursor:pointer;font-weight:600}button.secondary{background:#edf3fb;color:#174f91;border:1px solid #dce7f5}.layout{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.panel h2{font-size:17px;margin:0 0 5px;color:var(--navy)}.sub{font-size:12px;color:var(--muted);margin-bottom:13px}.balls{display:flex;gap:7px;align-items:center}.ball{width:39px;height:39px;border-radius:50%;display:grid;place-items:center;color:white;font-weight:800;font-size:18px;box-shadow:inset 0 -3px 5px #0002,0 2px 5px #0001}.blue{background:linear-gradient(#3189db,#14549d)}.red{background:linear-gradient(#ef5960,#b51f2d)}.gold{background:linear-gradient(#f2cc61,#c08b13);color:white}.rowdata{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #edf0f5}.rowdata:last-child{border:0}.meta{font-size:12px;color:#66758a;min-width:82px}.period{font-weight:700;color:#344761}.rightnum{text-align:right}.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.stat{background:#f4f7fb;border-radius:10px;padding:9px 12px;font-size:12px}.stat b{font-size:17px;color:var(--navy);display:block}.result{margin-top:14px}.match{border:1px solid #dbe8df;background:#f5fbf6;border-radius:12px;padding:12px;margin-top:9px}.matchhead{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:700;color:#1b6946}.matchgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}.mini{background:white;border:1px solid #e4ebe7;border-radius:8px;padding:8px 4px;text-align:center;font-size:11px}.mini strong{display:block;font-size:15px;margin:4px 0}.muted{color:var(--muted);font-size:12px}.warn{color:#a35b12;background:#fff8e9;border:1px solid #f2dfb7;padding:10px;border-radius:10px;font-size:12px;margin-top:12px}.error{color:#a82a34}.empty{padding:22px;text-align:center;color:var(--muted);font-size:13px}.foot{font-size:11px;color:#8a96a7;text-align:center;padding:20px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:9px 8px;border-bottom:1px solid #edf0f5;text-align:center;white-space:nowrap}th{color:#718096;background:#f8fafc} @media(max-width:760px){.wrap{padding:10px}.top{padding:18px}.top h1{font-size:19px}.layout{grid-template-columns:1fr}.ball{width:35px;height:35px}.matchgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.toolbar>*{flex:1}.field select{width:100%}}
 .aligned-panel{padding:0;overflow:hidden}.aligned-head,.aligned-row{display:grid;grid-template-columns:minmax(0,1fr) 86px minmax(0,1fr);gap:8px;align-items:center;text-align:center}.aligned-head{padding:14px 12px;background:#f2f6fc;color:#17345f;font-weight:800;font-size:14px}.aligned-head div:last-child{color:#b52d38}.aligned-row{padding:13px 10px;border-top:1px solid #edf0f5;min-height:94px}.aligned-side{display:flex;align-items:center;justify-content:space-around;gap:6px;min-width:0}.aligned-info{font-size:11px;color:#53647a;min-width:55px}.aligned-info b{display:block;font-size:12px;color:#273d5a}.aligned-mid{font-size:12px;color:#78869a}.aligned-mid b{display:block;font-size:17px;color:#17345f}.aligned-row:nth-child(even){background:#fbfcfe}.aligned-side .balls{gap:4px}.aligned-side .ball{width:31px;height:31px;font-size:15px}.aligned-mask{font-size:18px;letter-spacing:3px;font-weight:900;color:#b52d38}.aligned-panel .stats{padding:0 12px 12px}@media(max-width:560px){.aligned-head,.aligned-row{grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr);gap:3px;padding-left:5px;padding-right:5px}.aligned-head{font-size:12px}.aligned-side{gap:2px}.aligned-info{min-width:40px;font-size:10px}.aligned-info b{font-size:10px}.aligned-side .ball{width:25px;height:25px;font-size:13px}.aligned-mid{font-size:10px}}.aligned-head{grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr)}.aligned-row{grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr)}.aligned-mid{font-size:11px;white-space:nowrap}.aligned-mid b{display:block;font-size:16px;letter-spacing:.5px;color:#17345f}.aligned-mid span{display:block;margin-top:3px;color:#78869a}.aligned-side .balls{flex-shrink:0}.aligned-info{flex-shrink:0}@media(max-width:560px){.aligned-head,.aligned-row{grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr)}.aligned-mid b{font-size:12px}.aligned-side .ball{width:25px;height:25px;font-size:13px}}</style></head><body><main class="wrap">
-<header class="top"><h1>排列三 × 福彩3D 连续期匹配</h1><p>左侧排列三连续4期及以上匹配 · 右侧固定显示最新5期福彩3D号码（旧→新）</p><div class="status"><span class="pill" id="loadState">数据尚未载入</span><span class="pill" id="updated">等待刷新</span><span class="pill">版本：2026-12-19-match6</span><span class="pill">仅做历史数据统计，不代表未来开奖结果</span></div></header>
+<header class="top"><h1>排列三 × 福彩3D 连续期匹配</h1><p>顶部显示最近6期排列三与最近5期福彩3D · 匹配组支持升序/降序同步排列</p><div class="status"><span class="pill" id="loadState">数据尚未载入</span><span class="pill" id="updated">等待刷新</span><span class="pill">版本：2026-12-19-match6</span><span class="pill">仅做历史数据统计，不代表未来开奖结果</span></div></header>
 <section class="toolbar">
 <label class="field">匹配条件<select id="mode"><option value="span">跨度相同</option><option value="digits">相同数字（至少2个）</option></select></label>
 <label class="field">排列三排列顺序<select id="order"><option value="desc">降序（新→旧）</option><option value="asc">升序（旧→新）</option></select></label>
 <button id="refresh">刷新开奖数据</button><button class="secondary" id="demo">载入演示数据</button>
 </section>
-<section class="panel aligned-panel"><div class="aligned-head"><div>左侧 · 排列三历史（按所选顺序）</div><div>跨度 / 数字<br>逐期对齐</div><div>右侧 · 福彩3D最近5期开奖号码</div></div><div id="alignedRows"><div class="empty">正在读取开奖数据…</div></div><div class="stats"><div class="stat"><b id="p3count">—</b>排列三载入期数</div><div class="stat"><b id="d3latest">—</b>福彩3D最新期号</div><div class="stat"><b id="d3time">—</b>最后刷新</div></div></section>
+<section class="panel aligned-panel"><div class="aligned-head"><div>左侧 · 排列三最近6期（按所选顺序）</div><div>跨度 / 数字<br>逐期对齐</div><div>右侧 · 福彩3D最近5期 + 星号占位</div></div><div id="alignedRows"><div class="empty">正在读取开奖数据…</div></div><div class="stats"><div class="stat"><b id="p3count">—</b>排列三载入期数</div><div class="stat"><b id="d3latest">—</b>福彩3D最新期号</div><div class="stat"><b id="d3time">—</b>最后刷新</div></div></section>
 <section class="panel result"><h2>连续期匹配结果</h2><div class="sub">右侧始终显示福彩3D最新5个不同期号，按旧→新升序排列；左侧扫描排列三全部连续4期及以上窗口，逐期匹配所选跨度或相同数字，不再要求必须凑满6期。</div><div id="matches"><div class="empty">数据载入后自动计算</div></div></section>
 <section class="panel"><h2>数据导入 / 备用方式</h2><div class="sub">如果数据源暂时无法访问，可粘贴JSON手动导入。格式：数组，每项包含 issue、number（3位字符串），date可选。</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="field" style="flex:1;min-width:220px">排列三 JSON<textarea id="p3json" rows="3" placeholder='[{"issue":"26211","number":"515"},{"issue":"26210","number":"094"}]'></textarea></label><label class="field" style="flex:1;min-width:220px">福彩3D JSON<textarea id="d3json" rows="3" placeholder='[{"issue":"2026338","number":"295"}]'></textarea></label></div><button id="import" style="margin-top:10px">导入并匹配</button><div class="warn">数据源说明：网页会尝试读取公开免费接口。不同数据源可能限制跨域访问或调整接口；如自动读取失败，可在此导入数据。数据以官方开奖公告为准。</div></section>
 <div class="foot">排列三与福彩3D是不同彩种，期号不要求相同；本工具只按每组期序逐期比较。匹配结果是历史筛选，不是预测或中奖保证。</div></main>
@@ -41,18 +41,23 @@ function render(){
 }
 function findMatches(){
  const mode=$('mode').value;
- const ps=uniqueRows(p3).sort((a,b)=>Number(a.issue)-Number(b.issue));
- const ds=latestFiveD3();
+ const direction=$('order').value==='asc'?1:-1;
+ const ps=uniqueRows(p3).sort((a,b)=>(Number(a.issue)-Number(b.issue))*direction);
+ const ds=latestFiveD3().sort((a,b)=>(Number(a.issue)-Number(b.issue))*direction);
  const qualifies=(l,r)=>mode==='span'?span(l.number)===span(r.number):overlap(l.number,r.number)>=2;
  const groups=[];
- // 每组固定6行：左侧6期连续排列三；右侧前5行是真实福彩3D号码，第6行是预测占位星号。
- // 对左侧6期窗口的前5行逐行比较右侧最新5期，允许其中出现连续4期或5期匹配。
+ // 顶部总览：左侧最近6期排列三，右侧最近5期福彩3D；第6行右侧用星号占位。
+ const recentP3=ps.slice(0,6);
+ const overview=[];
+ for(let i=0;i<6;i++) overview.push({l:recentP3[i]||null,r:ds[i]||null,masked:i===5});
+ $('alignedRows').innerHTML=overview.map((x,i)=>rowHtml(x.l,x.r,i,x.masked,mode)).join('')||
+  '<div class="empty">暂无可显示的开奖数据</div>';
+ // 匹配窗口和每组内部均严格遵循所选方向；右侧5期按相同方向逐行对齐。
  if(ds.length===5){
   for(let i=0;i+6<=ps.length;i++){
    const win=ps.slice(i,i+6);
    if(!consecutive(win))continue;
    const flags=ds.map((r,j)=>qualifies(win[j],r));
-   // 6行窗口按行比较：允许中间1至2行不匹配，只要求5个真实开奖对比中至少4行满足。
    const matchedCount=flags.filter(Boolean).length;
    if(matchedCount>=4){
     groups.push([...win.slice(0,5).map((l,j)=>({l,r:ds[j]})),{l:win[5],r:null}]);
@@ -60,10 +65,9 @@ function findMatches(){
   }
  }
  const title=mode==='span'?'跨度相同':'至少两个数字相同';
- const renderGroup=(g,k)=>'<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>排列三连续6期 · 至少4行匹配'+title+'</span></div>'+g.map((x,i)=>rowHtml(x.l,x.r,i,i===5,mode)).join('')+'</div>';
- const rightOnly=ds.map((r,i)=>rowHtml(null,r,i,false,mode)).join('')+rowHtml(null,null,5,true,mode);
- $('alignedRows').innerHTML='<div class="match"><div class="matchhead"><span>福彩3D最近5期 + 第6行预测</span><span>旧期 → 新期</span></div>'+rightOnly+'</div>';
- $('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三全部 '+ps.length+' 期历史数据。每组固定输出6行：左侧6期连续号码；右侧最新5期真实开奖号码，第6行以***代替。前5行中至少4行符合所选条件即可纳入，允许中间1至2行不匹配。共找到 '+groups.length+' 组。</div>'+groups.map(renderGroup).join(''):'<div class="empty">暂未找到符合条件的6行组合。右侧最新5期号码和第6行***仍会显示；可切换跨度或数字条件后重新筛选。</div>';
+ const orderLabel=direction===1?'升序（旧→新）':'降序（新→旧）';
+ const renderGroup=(g,k)=>'<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>连续6期 · 至少4行匹配 · '+orderLabel+'</span></div>'+g.map((x,i)=>rowHtml(x.l,x.r,i,i===5,mode)).join('')+'</div>';
+ $('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三全部 '+ps.length+' 期历史数据。每组固定输出6行：左侧6期排列三；右侧前5行福彩3D真实开奖号码，第6行显示***。前5行至少4行符合“'+title+'”即可纳入，允许中间1至2行不匹配。当前顺序：'+orderLabel+'。共找到 '+groups.length+' 组。</div>'+groups.map(renderGroup).join(''):'<div class="empty">暂未找到符合条件的6行组合。顶部仍显示最近排列三和福彩3D号码；可切换匹配条件或导入数据后重新筛选。</div>';
 }
 async function trySource(type){
  const file=type==='p3'?'pl3.json':'fc3d.json';
@@ -123,7 +127,7 @@ async function refresh(){
  if(errors.length)$('matches').insertAdjacentHTML('afterbegin','<div class="warn">'+errors.join('；')+'</div>');
  refreshing=false;$('refresh').disabled=false;
 }
-$('refresh').onclick=refresh;$('mode').onchange=findMatches;$('order').onchange=render;
+$('refresh').onclick=refresh;$('mode').onchange=findMatches;$('order').onchange=()=>{render();};
 $('import').onclick=()=>{try{if($('p3json').value.trim())p3=uniqueRows(clean(JSON.parse($('p3json').value)));if($('d3json').value.trim())d3=uniqueRows(clean(JSON.parse($('d3json').value)));$('loadState').textContent='已导入手动数据';$('updated').textContent='导入 '+new Date().toLocaleString();render()}catch(e){alert('JSON格式错误：'+e.message)}};
 $('demo').onclick=()=>{p3=clean([{issue:'26211',number:'951'},{issue:'26210',number:'842'},{issue:'26209',number:'973'},{issue:'26208',number:'862'},{issue:'26207',number:'741'},{issue:'26206',number:'953'},{issue:'26205',number:'832'},{issue:'26204',number:'964'}]);d3=clean([{issue:'2026338',number:'295'},{issue:'2026337',number:'366'},{issue:'2026336',number:'017'},{issue:'2026335',number:'495'},{issue:'2026334',number:'695'}]);$('loadState').textContent='演示数据（非真实开奖）';$('updated').textContent='仅用于检查筛选逻辑';render()};
 refresh();
