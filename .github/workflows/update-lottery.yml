@@ -16,60 +16,48 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Fetch official draw data
+      - name: Fetch lottery history
         run: |
           python - <<'PY'
-          import json, re, time, urllib.request, http.cookiejar, os
+          import json, urllib.request, time, os
+          BASE = "https://api.huiniao.top/interface/home/lotteryHistory"
+          UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"
+          def fetch(kind, page, limit):
+              url = f"{BASE}?type={kind}&page={page}&limit={limit}"
+              req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  payload = json.loads(resp.read().decode("utf-8"))
+              if payload.get("code") != 1:
+                  raise RuntimeError(f"{kind} API error: {payload.get('info', payload)}")
+              rows = payload.get("data", {}).get("data", {}).get("list", [])
+              out = []
+              for x in rows:
+                  digits = "".join(str(x.get(k, "")) for k in ("one", "two", "three"))
+                  if len(digits) == 3 and digits.isdigit() and str(x.get("code", "")).isdigit():
+                      out.append({"issue": str(x["code"]), "number": digits, "date": str(x.get("day", ""))})
+              return out, payload.get("data", {}).get("data", {}).get("totalPage", 1)
           os.makedirs("data", exist_ok=True)
-          ua = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
-          headers = {"User-Agent": ua, "Accept": "application/json", "Referer": "https://m.lottery.gov.cn/"}
           p3 = []
-          for page in range(1, 31):
-              url = f"https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=35&provinceId=0&pageSize=100&isVerify=1&pageNo={page}"
-              req = urllib.request.Request(url, headers=headers)
-              try:
-                  raw = urllib.request.urlopen(req, timeout=25).read().decode("utf-8", "replace")
-                  nums = re.findall(r'"lotteryDrawResult"\s*:\s*"([0-9 ]+)"', raw)
-                  periods = re.findall(r'"lotteryDrawNum"\s*:\s*"?(\d+)"?', raw)
-                  for i, num in enumerate(nums):
-                      if i < len(periods):
-                          digits = re.sub(r"\D", "", num)
-                          if len(digits) == 3:
-                              p3.append({"issue": periods[i], "number": digits, "date": ""})
-              except Exception as e:
-                  print("排列三 page", page, "failed:", e)
-                  break
+          for page in range(1, 40):
+              rows, total = fetch("pls", page, 500)
+              p3.extend(rows)
+              print(f"排列三 page {page}: {len(rows)}")
+              if page >= int(total) or not rows: break
               time.sleep(1)
-          if not p3:
-              raise SystemExit("Official Sporttery API returned no valid 排列三 data")
+          if not p3: raise SystemExit("排列三 API returned no valid records")
           p3 = list({x["issue"]: x for x in p3}.values())
           p3.sort(key=lambda x: int(x["issue"]), reverse=True)
-          with open("data/pl3.json", "w", encoding="utf-8") as f:
-              json.dump(p3, f, ensure_ascii=False)
-          print("排列三 records:", len(p3))
-          
-          jar = http.cookiejar.CookieJar()
-          opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
-          cwl_headers = {"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36","Accept":"application/json","Referer":"https://www.cwl.gov.cn/ygkj/wqkjgg/fc3d/"}
-          opener.open(urllib.request.Request("https://www.cwl.gov.cn/ygkj/wqkjgg/fc3d/", headers=cwl_headers), timeout=25).read()
-          api = "https://www.cwl.gov.cn/cwl_admin/front/cwlkj/search/kjxx/findDrawNotice?name=3d&issueCount=&issueStart=&issueEnd=&dayStart=&dayEnd=&pageNo=1&pageSize=100&systemType=PC"
-          raw = opener.open(urllib.request.Request(api, headers=cwl_headers), timeout=25).read().decode("utf-8","replace")
-          payload = json.loads(raw)
-          d3 = []
-          for x in payload.get("result", []):
-              digits = re.sub(r"\D", "", str(x.get("red","")))
-              if len(digits) == 3:
-                  d3.append({"issue":str(x.get("code","")), "number":digits, "date":str(x.get("date",""))})
-          if not d3:
-              raise SystemExit("Official China Welfare Lottery API returned no valid 福彩3D data")
-          d3.sort(key=lambda x:int(x["issue"]), reverse=True)
-          with open("data/fc3d.json","w",encoding="utf-8") as f:
-              json.dump(d3, f, ensure_ascii=False)
-          print("福彩3D records:", len(d3))
+          with open("data/pl3.json", "w", encoding="utf-8") as f: json.dump(p3, f, ensure_ascii=False)
+          print("排列三 total:", len(p3))
+          d3, _ = fetch("fcsd", 1, 20)
+          if not d3: raise SystemExit("福彩3D API returned no valid records")
+          d3.sort(key=lambda x: int(x["issue"]), reverse=True)
+          with open("data/fc3d.json", "w", encoding="utf-8") as f: json.dump(d3, f, ensure_ascii=False)
+          print("福彩3D total:", len(d3))
           PY
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/*.json
-          git diff --cached --quiet || (git commit -m "Update official lottery draw data" && git push)
+          git diff --cached --quiet || (git commit -m "Update official lottery history data" && git push)
