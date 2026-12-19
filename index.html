@@ -27,29 +27,31 @@ const right=r?'<div class="aligned-side">'+(masked?'<span class="aligned-mask">*
 const mid=l&&r?'<div class="aligned-mid"><b>'+span(l.number)+' ↔ '+span(r.number)+'</b><span>'+(sp?'跨度相同':'跨度不同')+' · 重合 '+same+' 个</span></div>':'<div class="aligned-mid">预测行</div>';
 return '<div class="aligned-row">'+left+mid+right+'</div>'}
 function orderedP3(){return [...p3].sort((a,b)=>(Number(a.issue)-Number(b.issue))*($('order').value==='asc'?1:-1))}
+function uniqueRows(rows){
+ const map=new Map();
+ for(const x of [...rows].sort((a,b)=>Number(b.issue)-Number(a.issue)))if(!map.has(x.issue))map.set(x.issue,x);
+ return [...map.values()].sort((a,b)=>Number(a.issue)-Number(b.issue));
+}
 function render(){
-$('p3count').textContent=p3.length;$('d3latest').textContent=d3[0]?.issue||'—';$('d3time').textContent=new Date().toLocaleTimeString();
-const right=[...d3].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,5);
-
-findMatches();
+ const dUnique=uniqueRows(d3);
+ $('p3count').textContent=uniqueRows(p3).length;$('d3latest').textContent=dUnique.at(-1)?.issue||'—';$('d3time').textContent=new Date().toLocaleTimeString();
+ findMatches();
 }
 function findMatches(){
-const mode=$('mode').value,ps=[...p3].sort((a,b)=>Number(b.issue)-Number(a.issue)),ds=[...d3].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,5).reverse();
-const qualifies=(l,r)=>mode==='span'?span(l.number)===span(r.number):overlap(l.number,r.number)>=2;
-const hits=ps.map(l=>({l,r:ds.find(r=>qualifies(l,r))||null})).filter(x=>x.r);
-const runs=[];let run=[];
-for(const hit of hits){
- if(run.length===0||Number(run[run.length-1].l.issue)-Number(hit.l.issue)===1)run.push(hit);
- else{if(run.length>=6)runs.push(run);run=[hit]}
-}
-if(run.length>=6)runs.push(run);
-const groups=[];
-for(const r of runs)for(let i=0;i+5<r.length;i+=6)groups.push(r.slice(i,i+6));
-const ordered=g=>$('order').value==='asc'?[...g].reverse():g;
-const title=mode==='span'?'跨度相同':'至少两个数字相同';
-const renderGroup=(g,k)=>'<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>排列三连续6期 · '+title+'</span></div>'+ordered(g).map((x,i)=>rowHtml(x.l,x.r,i,i===5)).join('')+'</div>';
-$('alignedRows').innerHTML=groups.length?renderGroup(groups[0],0):'<div class="empty">暂未找到连续6期的匹配组合。已扫描全部排列三历史记录。</div>';
-$('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三全部 '+ps.length+' 期历史数据，与福彩3D最近 '+ds.length+' 期逐期比较。共找到 '+groups.length+' 组连续6期匹配（每个排列三号码匹配最近5期中符合条件的福彩3D号码；每组第6行右侧以 *** 隐藏）。</div>'+groups.map(renderGroup).join(''):'<div class="empty">当前条件下没有连续6期的匹配组合。可切换“跨度相同 / 相同数字至少2个”或排列三顺序后重新刷新。</div>';
+ const mode=$('mode').value,ps=orderedP3(),ds=uniqueRows(d3).slice(-5);
+ const qualifies=(l,r)=>mode==='span'?span(l.number)===span(r.number):overlap(l.number,r.number)>=2;
+ const groups=[];
+ // 每个连续6期窗口独立匹配：前5行依次对应福彩3D最新5期（旧→新），第6行只显示预测占位。
+ for(let i=0;i+5<ps.length;i++){
+  const win=ps.slice(i,i+6);
+  if(!consecutive(win))continue;
+  const group=win.map((l,j)=>({l,r:j<5?ds[j]:null}));
+  if(group.slice(0,5).every(x=>qualifies(x.l,x.r)))groups.push(group);
+ }
+ const title=mode==='span'?'跨度相同':'至少两个数字相同';
+ const renderGroup=(g,k)=>'<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>排列三连续6期 · '+title+'</span></div>'+g.map((x,i)=>rowHtml(x.l,x.r,i,i===5)).join('')+'</div>';
+ $('alignedRows').innerHTML=groups.length?renderGroup(groups[0],0):'<div class="empty">暂未找到连续6期的匹配组合。已扫描全部排列三历史记录。</div>';
+ $('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三全部 '+ps.length+' 期历史数据，逐期对应福彩3D最新5期（去重后按旧→新排列）。共找到 '+groups.length+' 组连续6期匹配；每组前5行对应5个不同福彩3D期号，第6行右侧以 *** 隐藏。</div>'+groups.map(renderGroup).join(''):'<div class="empty">当前条件下没有连续6期的匹配组合。可切换“跨度相同 / 相同数字至少2个”或排列三顺序后重新刷新。</div>';
 }
 async function trySource(type){
 const file=type==='p3'?'pl3.json':'fc3d.json',urls=['./data/'+file,'https://raw.githubusercontent.com/1637994546-hub/xiaoe/main/data/'+file,'https://cdn.jsdelivr.net/gh/1637994546-hub/xiaoe@main/data/'+file];
@@ -61,8 +63,8 @@ async function refresh(){
 if(refreshing)return;refreshing=true;$('refresh').disabled=true;$('loadState').textContent='正在更新最新开奖数据…';$('updated').textContent='正在连接数据源…';
 try{
 const results=await Promise.allSettled([trySource('p3'),trySource('d3')]);let errs=[];
-if(results[0].status==='fulfilled')p3=results[0].value.sort((a,b)=>Number(b.issue)-Number(a.issue));else errs.push('排列三：'+results[0].reason.message);
-if(results[1].status==='fulfilled')d3=results[1].value.sort((a,b)=>Number(b.issue)-Number(a.issue));else errs.push('福彩3D：'+results[1].reason.message);
+if(results[0].status==='fulfilled')p3=uniqueRows(results[0].value).reverse();else errs.push('排列三：'+results[0].reason.message);
+if(results[1].status==='fulfilled')d3=uniqueRows(results[1].value).reverse();else errs.push('福彩3D：'+results[1].reason.message);
 if(!p3.length||!d3.length)throw Error(errs.join('；')||'开奖数据为空');
 $('loadState').textContent='更新成功：排列三 '+p3.length+' 期；福彩3D最新5期已更新'+(errs.length?'（部分数据源失败）':'');
 $('updated').textContent='最后刷新 '+new Date().toLocaleString();render();
@@ -70,7 +72,7 @@ $('updated').textContent='最后刷新 '+new Date().toLocaleString();render();
 finally{refreshing=false;$('refresh').disabled=false}
 }
 $('refresh').onclick=refresh;$('mode').onchange=findMatches;$('order').onchange=render;
-$('import').onclick=()=>{try{if($('p3json').value.trim())p3=clean(JSON.parse($('p3json').value)).sort((a,b)=>Number(b.issue)-Number(a.issue));if($('d3json').value.trim())d3=clean(JSON.parse($('d3json').value)).sort((a,b)=>Number(b.issue)-Number(a.issue));$('loadState').textContent='已导入手动数据';$('updated').textContent='导入 '+new Date().toLocaleString();render()}catch(e){alert('JSON格式错误：'+e.message)}};
+$('import').onclick=()=>{try{if($('p3json').value.trim())p3=uniqueRows(clean(JSON.parse($('p3json').value))).reverse();if($('d3json').value.trim())d3=uniqueRows(clean(JSON.parse($('d3json').value))).reverse();$('loadState').textContent='已导入手动数据';$('updated').textContent='导入 '+new Date().toLocaleString();render()}catch(e){alert('JSON格式错误：'+e.message)}};
 $('demo').onclick=()=>{p3=clean([{issue:'26211',number:'951'},{issue:'26210',number:'842'},{issue:'26209',number:'973'},{issue:'26208',number:'862'},{issue:'26207',number:'741'},{issue:'26206',number:'953'},{issue:'26205',number:'832'},{issue:'26204',number:'964'}]);d3=clean([{issue:'2026338',number:'295'},{issue:'2026337',number:'366'},{issue:'2026336',number:'017'},{issue:'2026335',number:'495'},{issue:'2026334',number:'695'}]);$('loadState').textContent='演示数据（非真实开奖）';$('updated').textContent='仅用于检查筛选逻辑';render()};
 refresh();
 </script></body></html>
