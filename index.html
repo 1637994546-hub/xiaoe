@@ -36,8 +36,35 @@ if(right.length===n&&p3.length>=n){for(let i=0;i<=p3.length-n;i++){let seq=p3.sl
 if(ok){let consecutive=seq.every((x,j)=>j===0||Number(seq[j-1].issue)-Number(x.issue)===1);if(consecutive)out.push(details)}}}
 $('matches').innerHTML=out.length?'<div class="muted">找到 '+out.length+' 组匹配（按排列三期号连续验证）</div>'+out.slice(0,100).map((g,k)=>'<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>连续 '+n+' 期 ✓</span></div><div class="matchgrid">'+g.map(x=>'<div class="mini"><span>排列三 '+x.l.issue+'</span><strong>'+x.l.number+'</strong><span>福彩3D '+x.r.issue+'</span><strong>'+x.r.number+'</strong><span>重合 '+x.same+' · 跨度 '+span(x.l.number)+(x.sp?' ✓':' ×')+'</span></div>').join('')+'</div></div>').join(''):'<div class="empty">当前条件下没有找到符合要求的连续期组合。可调整匹配方式或导入完整历史数据。</div>'}
 function parsePayload(j){return findRows(j)}
-async function trySource(type){const url=type==='p3'?'https://raw.githubusercontent.com/1637994546-hub/xiaoe/main/data/pl3.json':'https://raw.githubusercontent.com/1637994546-hub/xiaoe/main/data/fc3d.json';const r=await fetch(url+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('后台数据文件暂不可用（HTTP '+r.status+'），请检查 GitHub Actions');const j=await r.json();const a=clean(parsePayload(j));if(!a.length)throw Error('数据文件中没有识别到有效号码');return a}
-async function refresh(){ $('loadState').textContent='正在连接免费数据源…';$('refresh').disabled=true;let errs=[];let results=await Promise.allSettled([trySource('p3'),trySource('d3')]);if(results[0].status==='fulfilled')p3=results[0].value.sort((a,b)=>Number(b.issue)-Number(a.issue));else errs.push('排列三：'+results[0].reason.message);if(results[1].status==='fulfilled')d3=results[1].value.sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,5);else errs.push('福彩3D：'+results[1].reason.message);$('loadState').textContent=errs.length?'部分数据源不可用':'数据读取成功';$('updated').textContent='刷新 '+new Date().toLocaleString();$('refresh').disabled=false;render();if(errs.length)$('loadState').title=errs.join(' | ')}
+async function trySource(type){
+const file=type==='p3'?'pl3.json':'fc3d.json';
+const urls=[
+'https://cdn.jsdelivr.net/gh/1637994546-hub/xiaoe@main/data/'+file,
+'https://raw.githubusercontent.com/1637994546-hub/xiaoe/main/data/'+file,
+'./data/'+file
+];
+let errors=[];
+for(const url of urls){
+try{
+const r=await fetch(url+(url.includes('?')?'&':'?')+'v='+Date.now(),{cache:'no-store'});
+if(!r.ok)throw Error('HTTP '+r.status);
+const j=await r.json();
+const a=clean(parsePayload(j));
+if(!a.length)throw Error('JSON已读取，但号码字段解析为0条');
+return a;
+}catch(e){errors.push(url+': '+(e.message||e))}
+}
+throw Error(errors.join('；'));
+}
+async function refresh(){
+$('loadState').textContent='正在读取开奖数据…';$('refresh').disabled=true;
+let errs=[];
+const results=await Promise.allSettled([trySource('p3'),trySource('d3')]);
+if(results[0].status==='fulfilled')p3=results[0].value.sort((a,b)=>Number(b.issue)-Number(a.issue));else errs.push('排列三：'+results[0].reason.message);
+if(results[1].status==='fulfilled')d3=results[1].value.sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,5);else errs.push('福彩3D：'+results[1].reason.message);
+$('loadState').textContent=errs.length?'读取失败：'+errs.join(' | '):'数据读取成功（排列三 '+p3.length+' 期，福彩3D '+d3.length+' 期）';
+$('updated').textContent='刷新 '+new Date().toLocaleString();$('refresh').disabled=false;render();
+}
 $('refresh').onclick=refresh;$('window').onchange=findMatches;$('mode').onchange=findMatches;$('same').onchange=findMatches;$('descending').onchange=findMatches;
 $('import').onclick=()=>{try{if($('p3json').value.trim())p3=clean(JSON.parse($('p3json').value)).sort((a,b)=>Number(b.issue)-Number(a.issue));if($('d3json').value.trim())d3=clean(JSON.parse($('d3json').value)).sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,6);$('loadState').textContent='已导入手动数据';$('updated').textContent='导入 '+new Date().toLocaleString();render()}catch(e){alert('JSON格式错误：'+e.message)}};
 $('demo').onclick=()=>{p3=clean([{issue:'26211',number:'951'},{issue:'26210',number:'842'},{issue:'26209',number:'973'},{issue:'26208',number:'862'},{issue:'26207',number:'741'},{issue:'26206',number:'953'},{issue:'26205',number:'832'},{issue:'26204',number:'964'}]);d3=clean([{issue:'2026338',number:'295'},{issue:'2026337',number:'366'},{issue:'2026336',number:'017'},{issue:'2026335',number:'495'},{issue:'2026334',number:'695'}]);$('loadState').textContent='演示数据（非真实开奖）';$('updated').textContent='仅用于检查筛选逻辑';render()};
