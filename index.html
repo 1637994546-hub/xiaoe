@@ -34,7 +34,7 @@ const right=[...d3].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,5);
 findMatches();
 }
 function findMatches(){
-const mode=$('mode').value,ps=[...p3].sort((a,b)=>Number(b.issue)-Number(a.issue)),ds=[...d3].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,5);
+const mode=$('mode').value,ps=[...p3].sort((a,b)=>Number(b.issue)-Number(a.issue)),ds=[...d3].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,5).reverse();
 const qualifies=(l,r)=>mode==='span'?span(l.number)===span(r.number):overlap(l.number,r.number)>=2;
 const hits=ps.map(l=>({l,r:ds.find(r=>qualifies(l,r))||null})).filter(x=>x.r);
 const runs=[];let run=[];
