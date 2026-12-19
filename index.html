@@ -47,10 +47,7 @@ const title=mode==='span'?'跨度相同':'至少两个数字相同';
 $('matches').innerHTML=out.length?
 '<div class="muted">共找到 '+out.length+' 组排列三连续6期历史窗口，均与福彩3D最近5期逐期满足“'+title+'”。下方最多显示200组；每组第6行右侧为 ***。</div>'+
 out.slice(0,200).map((g,k)=>'<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>连续6期排列三 ✓ · 福彩3D最近5期 ✓</span></div>'+
-g.six.map((l,i)=>rowHtml(l,g.comparisons[i]?.r,i,i===5)).join('').replace(/<div class="aligned-row">[\s\S]*?<\/div>$/,'<div class="aligned-row">'+
-'<div class="aligned-side"><div class="aligned-info"><b>第 '+g.six[5].issue+' 期</b>'+(g.six[5].date||'')+'</div>'+balls(g.six[5].number,'blue')+'</div>'+
-'<div class="aligned-mid"><b>—</b><span>第6行预测位</span></div><div class="aligned-side"><span class="aligned-mask">***</span><div class="aligned-info">下一期</div></div></div>')+
-'</div>').join('')
+g.six.map((l,i)=>rowHtml(l,g.comparisons[i]?.r,i,i===5)).join('')+'</div>').join('')
 :'<div class="empty">目前没有找到符合条件的组合。请确认排列三历史数据已完整载入，且福彩3D最近5期齐全。</div>';
 }
 async function trySource(type){
