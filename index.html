@@ -41,33 +41,40 @@ function render(){
 }
 function findMatches(){
  const mode=$('mode').value;
- const direction=$('order').value==='asc'?1:-1;
- const ps=uniqueRows(p3).sort((a,b)=>(Number(a.issue)-Number(b.issue))*direction);
- const ds=latestFiveD3().sort((a,b)=>(Number(a.issue)-Number(b.issue))*direction);
+ const descending=$('order').value==='desc';
+ // 数据计算统一使用旧→新；排序选项只改变匹配组左侧的显示顺序。
+ const ps=uniqueRows(p3).sort((a,b)=>Number(a.issue)-Number(b.issue));
+ const ds=latestFiveD3().sort((a,b)=>Number(a.issue)-Number(b.issue));
  const qualifies=(l,r)=>mode==='span'?span(l.number)===span(r.number):overlap(l.number,r.number)>=2;
- const groups=[];
- // 顶部总览：左侧最近6期排列三，右侧最近5期福彩3D；第6行右侧用星号占位。
- const recentP3=ps.slice(0,6);
+ // 顶部总览始终显示两种彩票各自最新的号码，均按旧→新排列，不受匹配组排序影响。
+ const recentP3=ps.slice(-6);
  const overview=[];
  for(let i=0;i<6;i++) overview.push({l:recentP3[i]||null,r:ds[i]||null,masked:i===5});
  $('alignedRows').innerHTML=overview.map((x,i)=>rowHtml(x.l,x.r,i,x.masked,mode)).join('')||
   '<div class="empty">暂无可显示的开奖数据</div>';
- // 匹配窗口和每组内部均严格遵循所选方向；右侧5期按相同方向逐行对齐。
+ const groups=[];
+ // 先按时间正序匹配：左侧最近6期连续排列三，对应右侧最新5期福彩3D；
+ // 右侧永远旧→新，第6行显示星号。排序开关不改变匹配判定。
  if(ds.length===5){
   for(let i=0;i+6<=ps.length;i++){
    const win=ps.slice(i,i+6);
    if(!consecutive(win))continue;
    const flags=ds.map((r,j)=>qualifies(win[j],r));
-   const matchedCount=flags.filter(Boolean).length;
-   if(matchedCount>=4){
-    groups.push([...win.slice(0,5).map((l,j)=>({l,r:ds[j]})),{l:win[5],r:null}]);
+   if(flags.filter(Boolean).length>=4){
+    groups.push({left:win,right:ds});
    }
   }
  }
+ // 匹配组整体按左侧最新期排序；每组仅左侧根据下拉框切换，右侧固定升序。
+ groups.sort((a,b)=>Number(b.left[5].issue)-Number(a.left[5].issue));
  const title=mode==='span'?'跨度相同':'至少两个数字相同';
- const orderLabel=direction===1?'升序（旧→新）':'降序（新→旧）';
- const renderGroup=(g,k)=>'<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>连续6期 · 至少4行匹配 · '+orderLabel+'</span></div>'+g.map((x,i)=>rowHtml(x.l,x.r,i,i===5,mode)).join('')+'</div>';
- $('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三全部 '+ps.length+' 期历史数据。每组固定输出6行：左侧6期排列三；右侧前5行福彩3D真实开奖号码，第6行显示***。前5行至少4行符合“'+title+'”即可纳入，允许中间1至2行不匹配。当前顺序：'+orderLabel+'。共找到 '+groups.length+' 组。</div>'+groups.map(renderGroup).join(''):'<div class="empty">暂未找到符合条件的6行组合。顶部仍显示最近排列三和福彩3D号码；可切换匹配条件或导入数据后重新筛选。</div>';
+ const orderLabel=descending?'降序（新→旧）':'升序（旧→新）';
+ const renderGroup=(g,k)=>{
+  const leftRows=descending?[...g.left].reverse():g.left;
+  const rows=leftRows.map((l,i)=>({l,r:i<5?g.right[i]:null}));
+  return '<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>左侧'+orderLabel+' · 右侧升序（旧→新）</span></div>'+rows.map((x,i)=>rowHtml(x.l,x.r,i,i===5,mode)).join('')+'</div>';
+ };
+ $('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三全部 '+ps.length+' 期历史数据。每组固定6行：左侧6期排列三按所选顺序显示；右侧前5行福彩3D始终按旧→新升序显示，第6行显示***。匹配判定按双方原始时间顺序进行，前5行至少4行符合“'+title+'”即可纳入。共找到 '+groups.length+' 组。</div>'+groups.map(renderGroup).join(''):'<div class="empty">暂未找到符合条件的6行组合。顶部仍显示最近排列三和福彩3D号码；可切换匹配条件或导入数据后重新筛选。</div>';
 }
 async function trySource(type){
  const file=type==='p3'?'pl3.json':'fc3d.json';
