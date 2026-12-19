@@ -25,7 +25,7 @@ function commonDigits(a,b){const pool=[...b],out=[];for(const x of a){const i=po
 function rowHtml(l,r,i,masked=false,mode='span'){const same=l&&r?overlap(l.number,r.number):0,shared=l&&r?commonDigits(l.number,r.number):[],sp=l&&r?span(l.number)===span(r.number):false;
 const left=l?'<div class="aligned-side"><div class="aligned-info"><b>第 '+l.issue+' 期</b>'+(l.date||'')+'</div>'+balls(l.number,'blue')+'</div>':'<div class="aligned-side muted">暂无排列三</div>';
 const right=r?'<div class="aligned-side">'+(masked?'<span class="aligned-mask">***</span>':balls(r.number,'red'))+'<div class="aligned-info">'+(r.date||'')+'<b>第 '+r.issue+' 期</b></div></div>':'<div class="aligned-side"><span class="aligned-mask">***</span><div class="aligned-info">下一期</div></div>';
-const mid=l&&r?(mode==='span'?'<div class="aligned-mid"><b>'+span(l.number)+' ↔ '+span(r.number)+'</b><span>'+(sp?'跨度相同 ✓':'跨度不同 ×')+' · 相同数字 '+same+' 个</span></div>':'<div class="aligned-mid"><b>相同数字 '+same+' 个</b><span>'+(shared.length?'号码 '+shared.join('、'):'无相同数字')+' · '+(same>=2?'符合条件 ✓':'不符合 ×')+'</span></div>'):'<div class="aligned-mid">预测行</div>';
+const mid=l&&r?(mode==='span'?'<div class="aligned-mid"><b>'+span(l.number)+' ↔ '+span(r.number)+'</b><span>'+(sp?'跨度相同 ✓':'跨度不同 ×')+' · 相同数字 '+same+' 个</span></div>':'<div class="aligned-mid"><b>相同数字 '+same+' 个</b><span>'+(shared.length?'号码 '+shared.join('、'):'无相同数字')+' · '+(same>=2?'符合条件 ✓':'不符合 ×')+'</span></div>') :'<div class="aligned-mid">最新开奖</div>';
 return '<div class="aligned-row">'+left+mid+right+'</div>'}
 function orderedP3(){return [...p3].sort((a,b)=>(Number(a.issue)-Number(b.issue))*($('order').value==='asc'?1:-1))}
 function uniqueRows(rows){
@@ -56,7 +56,7 @@ function findMatches(){
  const renderGroup=(g,k)=>'<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>排列三连续'+g.length+'期 · '+title+'</span></div>'+g.map((x,i)=>rowHtml(x.l,x.r,i,false,mode)).join('')+'</div>';
  // 即使左侧暂时没有符合条件的组合，也必须显示右侧真实的最新5期号码。
  const rightOnly=ds.map((r,i)=>rowHtml(null,r,i,false,mode)).join('');
- $('alignedRows').innerHTML=groups.length?groups.map(renderGroup).join(''):'<div class="match"><div class="matchhead"><span>福彩3D最新5期开奖号码</span><span>旧期 → 新期</span></div>'+rightOnly+'</div><div class="empty">左侧暂未找到连续4期及以上的匹配组合；右侧最新5期号码已正常显示。</div>';
+ $('alignedRows').innerHTML='<div class="match"><div class="matchhead"><span>福彩3D最新5期真实开奖号码</span><span>旧期 → 新期</span></div>'+rightOnly+'</div>';
  $('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三全部 '+ps.length+' 期历史数据，匹配福彩3D最新5个不同期号（按期号去重、旧→新升序）。连续4期或5期符合条件即可输出；连续6期及以上会通过重叠窗口继续扫描。共找到 '+groups.length+' 组匹配。</div>'+groups.map(renderGroup).join(''):'<div class="empty">暂未找到连续4期及以上的匹配组合。右侧最新5期开奖号码仍会显示；可切换“跨度相同 / 相同数字至少2个”或排列三顺序重新筛选。</div>';
 }
 async function trySource(type){
