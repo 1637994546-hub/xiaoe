@@ -123,25 +123,50 @@ function refreshView(){
  $('d3time').textContent=new Date().toLocaleTimeString();
  findMatches();
 }
+async function quickLocal(type){
+ const file=type==='p3'?'pl3.json':'fc3d.json';
+ const response=await fetch('./data/'+file+'?v='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(3500)});
+ if(!response.ok)throw Error('本地数据 HTTP '+response.status);
+ const rows=await response.json();
+ const parsed=uniqueRows(clean(Array.isArray(rows)?rows:findRows(rows)));
+ if(!parsed.length)throw Error('本地数据没有有效记录');
+ return parsed;
+}
 async function refresh(){
  if(refreshing)return;
  refreshing=true;$('refresh').disabled=true;
- $('loadState').textContent='正在分别读取两种彩票数据…';
- $('updated').textContent='正在连接数据源…';
- const results=await Promise.allSettled([trySource('p3'),trySource('d3')]);
+ $('loadState').textContent='快速读取本地最新数据…';
+ $('updated').textContent='正在读取（通常数秒内显示）';
  const errors=[];
- if(results[0].status==='fulfilled')p3=results[0].value;
- else errors.push('排列三读取失败：'+results[0].reason.message);
- if(results[1].status==='fulfilled')d3=results[1].value;
- else errors.push('福彩3D读取失败：'+results[1].reason.message);
+ // 先读取GitHub Pages同源JSON，避免等待慢速或跨域实时接口后页面仍空白。
+ const local=await Promise.allSettled([quickLocal('p3'),quickLocal('d3')]);
+ if(local[0].status==='fulfilled')p3=local[0].value;else errors.push('排列三：'+local[0].reason.message);
+ if(local[1].status==='fulfilled')d3=local[1].value;else errors.push('福彩3D：'+local[1].reason.message);
  refreshView();
- const rightCount=latestFiveD3().length;
- if(rightCount){
-  $('loadState').textContent='福彩3D已载入 '+rightCount+' 期号码'+(p3.length?'；排列三已载入 '+p3.length+' 期':'；排列三暂不可用');
-  $('updated').textContent='最后刷新 '+new Date().toLocaleString();
+ const localCount=latestFiveD3().length;
+ if(localCount){
+  $('loadState').textContent='已快速显示福彩3D最近 '+localCount+' 期，正在核对实时数据…';
+  $('updated').textContent='本地数据读取 '+new Date().toLocaleTimeString();
  }else{
-  $('loadState').textContent='未能读取福彩3D号码';
-  $('updated').textContent=errors.join('；')||'数据源无有效返回';
+  $('loadState').textContent='本地数据暂不可用，尝试实时接口…';
+ }
+ // 实时接口最多等待4.5秒；失败不清空已经显示的本地号码。
+ try{
+  const liveUrl='https://api.huiniao.top/interface/home/lotteryHistory?type=fcsd&page=1&limit=20&_='+Date.now();
+  const response=await fetch(liveUrl,{cache:'no-store',headers:{'Accept':'application/json'},signal:AbortSignal.timeout(4500)});
+  if(!response.ok)throw Error('实时接口 HTTP '+response.status);
+  const payload=await response.json();
+  if(payload.code!==1)throw Error(payload.info||'实时接口返回异常');
+  const liveRows=uniqueRows(clean(payload.data?.data?.list||[]));
+  if(!liveRows.length)throw Error('实时接口没有有效号码');
+  d3=liveRows;
+  refreshView();
+  $('loadState').textContent='福彩3D实时更新成功：最近 '+latestFiveD3().length+' 期';
+  $('updated').textContent='实时刷新 '+new Date().toLocaleTimeString();
+ }catch(e){
+  console.warn('福彩3D实时接口暂不可用：',e);
+  $('loadState').textContent=localCount?'已显示最近 '+localCount+' 期缓存号码（实时接口暂不可用）':'福彩3D数据读取失败';
+  $('updated').textContent=localCount?'缓存数据 '+new Date().toLocaleTimeString():e.message;
  }
  if(errors.length)$('matches').insertAdjacentHTML('afterbegin','<div class="warn">'+errors.join('；')+'</div>');
  refreshing=false;$('refresh').disabled=false;
