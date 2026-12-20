@@ -138,4 +138,7 @@ $('refresh').onclick=refresh;$('mode').onchange=findMatches;$('order').onchange=
 $('import').onclick=()=>{try{if($('p3json').value.trim())p3=uniqueRows(clean(JSON.parse($('p3json').value)));if($('d3json').value.trim())d3=uniqueRows(clean(JSON.parse($('d3json').value)));$('loadState').textContent='已导入手动数据';$('updated').textContent='导入 '+new Date().toLocaleString();render()}catch(e){alert('JSON格式错误：'+e.message)}};
 $('demo').onclick=()=>{p3=clean([{issue:'26211',number:'951'},{issue:'26210',number:'842'},{issue:'26209',number:'973'},{issue:'26208',number:'862'},{issue:'26207',number:'741'},{issue:'26206',number:'953'},{issue:'26205',number:'832'},{issue:'26204',number:'964'}]);d3=clean([{issue:'2026338',number:'295'},{issue:'2026337',number:'366'},{issue:'2026336',number:'017'},{issue:'2026335',number:'495'},{issue:'2026334',number:'695'}]);$('loadState').textContent='演示数据（非真实开奖）';$('updated').textContent='仅用于检查筛选逻辑';render()};
 refresh();
+// 每5分钟自动检查一次数据；切回页面时立即检查，避免一直显示旧期号。
+setInterval(()=>{if(!document.hidden)refresh()},5*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 </script></body></html>
