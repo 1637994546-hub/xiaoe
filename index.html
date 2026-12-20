@@ -125,12 +125,21 @@ function refreshView(){
 }
 async function quickLocal(type){
  const file=type==='p3'?'pl3.json':'fc3d.json';
- const response=await fetch('./data/'+file+'?v='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(3500)});
- if(!response.ok)throw Error('本地数据 HTTP '+response.status);
- const rows=await response.json();
- const parsed=uniqueRows(clean(Array.isArray(rows)?rows:findRows(rows)));
- if(!parsed.length)throw Error('本地数据没有有效记录');
- return parsed;
+ const urls=[
+  './data/'+file+'?v='+Date.now(),
+  'https://raw.githubusercontent.com/1637994546-hub/xiaoe/main/data/'+file+'?v='+Date.now(),
+  'https://cdn.jsdelivr.net/gh/1637994546-hub/xiaoe@main/data/'+file+'?v='+Date.now()
+ ];
+ const attempts=urls.map(async url=>{
+  const response=await fetch(url,{cache:'no-store',headers:{'Accept':'application/json'},signal:AbortSignal.timeout(4500)});
+  if(!response.ok)throw Error('HTTP '+response.status+' '+url);
+  const rows=await response.json();
+  const parsed=uniqueRows(clean(Array.isArray(rows)?rows:findRows(rows)));
+  if(!parsed.length)throw Error('数据没有有效记录 '+url);
+  return parsed;
+ });
+ try{return await Promise.any(attempts)}
+ catch(e){throw Error('网页缓存及备用镜像均读取失败：'+(e.errors||[]).map(x=>x.message).join('；'))}
 }
 async function refresh(){
  if(refreshing)return;
@@ -146,7 +155,8 @@ async function refresh(){
  const localCount=latestFiveD3().length;
  if(localCount){
   $('loadState').textContent='已快速显示福彩3D最近 '+localCount+' 期，正在核对实时数据…';
-  $('updated').textContent='本地数据读取 '+new Date().toLocaleTimeString();
+  const cachedLatest=latestFiveD3().at(-1);
+  $('updated').textContent='缓存开奖日期 '+(cachedLatest?.date||cachedLatest?.issue||'未知')+' · 检查 '+new Date().toLocaleTimeString();
  }else{
   $('loadState').textContent='本地数据暂不可用，尝试实时接口…';
  }
@@ -166,7 +176,7 @@ async function refresh(){
  }catch(e){
   console.warn('福彩3D实时接口暂不可用：',e);
   $('loadState').textContent=localCount?'已显示最近 '+localCount+' 期缓存号码（实时接口暂不可用）':'福彩3D数据读取失败';
-  $('updated').textContent=localCount?'缓存数据 '+new Date().toLocaleTimeString():e.message;
+  $('updated').textContent=localCount?'缓存开奖日期 '+(latestFiveD3().at(-1)?.date||'未知')+'；实时失败：'+(e.message||'接口不可用'):e.message;
  }
  if(errors.length)$('matches').insertAdjacentHTML('afterbegin','<div class="warn">'+errors.join('；')+'</div>');
  refreshing=false;$('refresh').disabled=false;
