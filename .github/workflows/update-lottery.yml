@@ -2,7 +2,7 @@ name: Update lottery data
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17,47 * * * *"
+    - cron: "*/10 * * * *"
 permissions:
   contents: write
 concurrency:
@@ -25,10 +25,22 @@ jobs:
           def fetch(kind, page, limit):
               url = f"{BASE}?type={kind}&page={page}&limit={limit}"
               req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
-              with urllib.request.urlopen(req, timeout=30) as resp:
-                  payload = json.loads(resp.read().decode("utf-8"))
-              if payload.get("code") != 1:
-                  raise RuntimeError(f"{kind} API error: {payload.get('info', payload)}")
+              payload = None
+              last_error = None
+              for attempt in range(1, 4):
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as resp:
+                          payload = json.loads(resp.read().decode("utf-8"))
+                      if payload.get("code") != 1:
+                          raise RuntimeError(f"{kind} API error: {payload.get('info', payload)}")
+                      break
+                  except Exception as exc:
+                      last_error = exc
+                      print(f"{kind} attempt {attempt}/3 failed: {exc}")
+                      if attempt < 3:
+                          time.sleep(attempt * 5)
+              else:
+                  raise RuntimeError(f"{kind} API failed after 3 attempts: {last_error}")
               rows = payload.get("data", {}).get("data", {}).get("list", [])
               out = []
               for x in rows:
@@ -51,8 +63,10 @@ jobs:
           print("排列三 total:", len(p3))
           d3, _ = fetch("fcsd", 1, 20)
           if not d3: raise SystemExit("福彩3D API returned no valid records")
+          d3 = list({x["issue"]: x for x in d3}.values())
           d3.sort(key=lambda x: int(x["issue"]), reverse=True)
           with open("data/fc3d.json", "w", encoding="utf-8") as f: json.dump(d3, f, ensure_ascii=False)
+          print("福彩3D latest:", d3[0]["issue"], d3[0]["number"], d3[0]["date"])
           print("福彩3D total:", len(d3))
           PY
       - name: Commit updated data
