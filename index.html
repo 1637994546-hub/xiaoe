@@ -35,10 +35,19 @@ function consecutive(rows){
  });
 }
 function commonDigits(a,b){const pool=[...b],out=[];for(const x of a){const i=pool.indexOf(x);if(i>=0){out.push(x);pool.splice(i,1)}}return out}
+function comparisonMiddle(l,r,mode){
+ const leftSpan=span(l.number),rightSpan=span(r.number);
+ const shared=commonDigits(l.number,r.number);
+ const showSpan=mode==='span'||mode==='both',showDigits=mode!=='span';
+ return '<div class="aligned-mid">'
+  +(showSpan?'<b>跨度 '+leftSpan+' ↔ '+rightSpan+'</b><span>'+(leftSpan===rightSpan?'跨度相同 ✓':'跨度不同')+'</span>':'')
+  +(showDigits?'<span>相同数字 '+(shared.length?shared.join('、'):'无')+'</span>':'')
+  +'</div>';
+}
 function rowHtml(l,r,i,masked=false,mode='span',showComparison=true){const same=l&&r?overlap(l.number,r.number):0,shared=l&&r?commonDigits(l.number,r.number):[],sp=l&&r?span(l.number)===span(r.number):false;
 const left=l?'<div class="aligned-side"><div class="aligned-info"><b>第 '+l.issue+' 期</b>'+(l.date||'')+'</div>'+balls(l.number,'blue')+'</div>':'<div class="aligned-side muted">暂无排列三</div>';
 const right=r?'<div class="aligned-side">'+(masked?'<span class="aligned-mask">***</span>':balls(r.number,'red'))+'<div class="aligned-info">'+(r.date||'')+'<b>第 '+r.issue+' 期</b></div></div>':'<div class="aligned-side"><span class="aligned-mask">***</span><div class="aligned-info">下一期</div></div>';
-const mid=l&&r&&!showComparison?'<div class="aligned-mid">按升序配对</div>':l&&r?(mode==='span'?'<div class="aligned-mid"><b>'+span(l.number)+' ↔ '+span(r.number)+'</b><span>'+(sp?'跨度相同 ✓':'跨度不同 ×')+' · 相同数字 '+same+' 个</span></div>':'<div class="aligned-mid"><b>相同数字 '+same+' 个</b><span>'+(shared.length?'号码 '+shared.join('、'):'无相同数字')+' · '+(same>=2?'符合条件 ✓':'不符合 ×')+'</span></div>') :'<div class="aligned-mid">最新开奖</div>';
+const mid=l&&r?(showComparison?comparisonMiddle(l,r,mode):'<div class="aligned-mid">逐行对比</div>'):'<div class="aligned-mid">最新开奖</div>';
 return '<div class="aligned-row">'+left+mid+right+'</div>'}
 // 匹配组仅展示双方共有的数字和相同的跨度。
 function fullMatchBalls(number,partner,colour){
@@ -49,18 +58,11 @@ function fullMatchBalls(number,partner,colour){
   return '<span class="ball '+colour+(hit?' shared-ball':'')+'">'+d+'</span>';
  }).join('')+'</div>';
 }
-function matchedGroupRow(l,r,leftPartner,rightPartner,mode){
- const shared=commonDigits(l.number,leftPartner.number);
- const showSpan=mode==='span'||mode==='both',showDigits=mode!=='span';
- const leftSpan=span(l.number),rightSpan=span(leftPartner.number);
- const middle='<div class="aligned-mid">'
-  +(showSpan?'<b>跨度 '+leftSpan+' ↔ '+rightSpan+'</b>':'')
-  +(showDigits?'<span>相同数字 '+(shared.length?shared.join('、'):'无')+'</span>':'')
-  +'</div>';
- return rowHtml(l,r,0,false,mode,false)
-  .replace(balls(l.number,'blue'),fullMatchBalls(l.number,showDigits?leftPartner.number:'','blue'))
-  .replace(balls(r.number,'red'),fullMatchBalls(r.number,showDigits?rightPartner.number:'','red'))
-  .replace('<div class="aligned-mid">按升序配对</div>',middle);
+function matchedGroupRow(l,r,mode){
+ const showDigits=mode!=='span';
+ return rowHtml(l,r,0,false,mode,true)
+  .replace(balls(l.number,'blue'),fullMatchBalls(l.number,showDigits?r.number:'','blue'))
+  .replace(balls(r.number,'red'),fullMatchBalls(r.number,showDigits?l.number:'','red'));
 }
 function orderedP3(){return [...p3].sort((a,b)=>(Number(a.issue)-Number(b.issue))*($('order').value==='asc'?1:-1))}
 function uniqueRows(rows){
@@ -92,7 +94,8 @@ function findMatches(){
  if(recentFour.length===4&&consecutive(recentFour)){
   for(let i=0;i+5<=ps.length;i++){
    const win=ps.slice(i,i+5),matched=win.slice(0,4);
-   if(consecutive(win)&&recentFour.every((r,j)=>qualifies(matched[j],r)))
+   const displayed=descending?[...matched].reverse():matched;
+   if(consecutive(win)&&recentFour.every((r,j)=>qualifies(displayed[j],r)))
     groups.push({left:matched,next:win[4],right:recentFour});
   }
  }
@@ -100,12 +103,12 @@ function findMatches(){
  const title=mode==='both'?'跨度相同或至少2个数字相同':mode==='span'?'跨度相同':mode==='digits3'?'3个数字相同':mode==='digits2'?'恰好2个数字相同':'2个或3个数字相同';
  const renderGroup=(g,k)=>{
   const left=descending?[...g.left].reverse():g.left,right=g.right;
-  const rows=left.map((l,i)=>matchedGroupRow(l,right[i],g.right[descending?3-i:i],g.left[i],mode)).join('');
+  const rows=left.map((l,i)=>matchedGroupRow(l,right[i],mode)).join('');
   const next=rowHtml(g.next,null,4,true,mode).replace('最新开奖','历史后续期');
   return '<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>'
    +'左侧'+(descending?'新→旧':'旧→新')+' · 右侧旧→新 · 第5行后续期</span></div>'+rows+next+'</div>';
  };
- $('matches').innerHTML=groups.length?'<div class="muted">两侧显示完整号码。中间按所选条件显示跨度、相同数字或两者。选择数字时，金色边框标出共有数字。匹配按双方升序配对，中央信息对应左侧期次。每组前4行连续且逐期满足“'+title+'”。左侧第5行显示该历史窗口的后续一期，右侧 *** 为下一期占位。共找到 '+groups.length+' 组。</div>'+groups.map(renderGroup).join('')
+ $('matches').innerHTML=groups.length?'<div class="muted">两侧显示完整号码。中间按所选条件显示跨度、相同数字或两者。选择数字时，金色边框标出共有数字。按当前显示的左右同一行计算并筛选。切换左侧顺序会重新筛选。每组前4行连续且逐期满足“'+title+'”。左侧第5行显示该历史窗口的后续一期，右侧 *** 为下一期占位。共找到 '+groups.length+' 组。</div>'+groups.map(renderGroup).join('')
   :'<div class="empty">'+(recentFour.length!==4||!consecutive(recentFour)?'福彩3D最近4期期号不连续或数据不足，暂不筛选。':'暂无连续4期逐期符合条件且有后续历史记录的匹配组。')+'</div>';
 }
 async function trySource(type){
