@@ -10,7 +10,7 @@
 <button id="refresh">刷新开奖数据</button><button class="secondary" id="demo">载入演示数据</button>
 </section>
 <section class="panel aligned-panel"><div class="aligned-head"><div>左侧 · 排列三最近6期（按所选顺序）</div><div>跨度 / 数字<br>逐期对齐</div><div>右侧 · 福彩3D最近5期 + 星号占位</div></div><div id="alignedRows"><div class="empty">正在读取开奖数据…</div></div><div class="stats"><div class="stat"><b id="p3count">—</b>排列三载入期数</div><div class="stat"><b id="d3latest">—</b>福彩3D最新期号</div><div class="stat"><b id="d3time">—</b>最后刷新</div></div></section>
-<section class="panel result"><h2>连续期匹配结果</h2><div class="sub">右侧使用福彩3D最新5期，左侧扫描排列三历史记录。两侧均须连续5期，且每一期都符合所选条件。</div><div id="matches"><div class="empty">数据载入后自动计算</div></div></section>
+<section class="panel result"><h2>连续期匹配结果</h2><div class="sub">右侧使用福彩3D最新4期，左侧扫描排列三历史记录。连续4期逐一符合条件后，显示左侧后续一期及右侧星号占位。</div><div id="matches"><div class="empty">数据载入后自动计算</div></div></section>
 <section class="panel"><h2>数据导入 / 备用方式</h2><div class="sub">如果数据源暂时无法访问，可粘贴JSON手动导入。格式：数组，每项包含 issue、number（3位字符串），date可选。</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="field" style="flex:1;min-width:220px">排列三 JSON<textarea id="p3json" rows="3" placeholder='[{"issue":"26211","number":"515"},{"issue":"26210","number":"094"}]'></textarea></label><label class="field" style="flex:1;min-width:220px">福彩3D JSON<textarea id="d3json" rows="3" placeholder='[{"issue":"2026338","number":"295"}]'></textarea></label></div><button id="import" style="margin-top:10px">导入并匹配</button><div class="warn">数据源说明：网页会尝试读取公开免费接口。不同数据源可能限制跨域访问或调整接口；如自动读取失败，可在此导入数据。数据以官方开奖公告为准。</div></section>
 <div class="foot">排列三与福彩3D是不同彩种，期号不要求相同；本工具只按每组期序逐期比较。匹配结果是历史筛选，不是预测或中奖保证。</div></main>
 <script>
@@ -21,7 +21,7 @@ function span(n){let a=[...n].map(Number);return Math.max(...a)-Math.min(...a)}
 function overlap(a,b){let bb=b.split(''),used=[];let count=0;for(const x of a){const i=bb.findIndex((y,j)=>y===x&&!used.includes(j));if(i>=0){used.push(i);count++}}return count}
 function balls(n,cls){return '<div class="balls">'+[...n].map(x=>'<span class="ball '+cls+'">'+x+'</span>').join('')+'</div>'}
 function consecutive(rows){
- if(rows.length!==5)return false;
+ if(rows.length<2)return false;
  return rows.every((row,i)=>{
   if(i===0)return true;
   const prev=rows[i-1],a=String(prev.issue),b=String(row.issue);
@@ -65,23 +65,25 @@ function findMatches(){
   const count=overlap(l.number,r.number);
   return mode==='digits3'?count===3:mode==='digits2'?count===2:count>=2;
  };
- const groups=[];
- if(consecutive(ds)){
+ const recentFour=ds.slice(-4),groups=[];
+ if(recentFour.length===4&&consecutive(recentFour)){
   for(let i=0;i+5<=ps.length;i++){
-   const win=ps.slice(i,i+5);
-   if(consecutive(win)&&ds.every((r,j)=>qualifies(win[j],r)))
-    groups.push({left:win,right:ds});
+   const win=ps.slice(i,i+5),matched=win.slice(0,4);
+   if(consecutive(win)&&recentFour.every((r,j)=>qualifies(matched[j],r)))
+    groups.push({left:matched,next:win[4],right:recentFour});
   }
  }
- groups.sort((a,b)=>Number(b.left[4].issue)-Number(a.left[4].issue));
+ groups.sort((a,b)=>Number(b.next.issue)-Number(a.next.issue));
  const title=mode==='span'?'跨度相同':mode==='digits3'?'3个数字相同':mode==='digits2'?'恰好2个数字相同':'2个或3个数字相同';
  const renderGroup=(g,k)=>{
   const left=descending?[...g.left].reverse():g.left,right=descending?[...g.right].reverse():g.right;
-  return '<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>'+(descending?'新→旧':'旧→新')+'</span></div>'
-   +left.map((l,i)=>rowHtml(l,right[i],i,false,mode)).join('')+'</div>';
+  const rows=left.map((l,i)=>rowHtml(l,right[i],i,false,mode)).join('');
+  const next=rowHtml(g.next,null,4,true,mode).replace('最新开奖','历史后续期');
+  return '<div class="match"><div class="matchhead"><span>匹配组 '+(k+1)+'</span><span>'
+   +(descending?'新→旧':'旧→新')+' · 第5行后续期</span></div>'+rows+next+'</div>';
  };
- $('matches').innerHTML=groups.length?'<div class="muted">已扫描排列三 '+ps.length+' 期历史数据。每组两侧均为连续5期，逐行满足“'+title+'”。共找到 '+groups.length+' 组。</div>'+groups.map(renderGroup).join('')
-  :'<div class="empty">'+(!consecutive(ds)?'福彩3D最近5期期号不连续或数据不足，暂不筛选。':'暂无两侧连续5期且逐期符合条件的匹配组。')+'</div>';
+ $('matches').innerHTML=groups.length?'<div class="muted">每组前4行连续且逐期满足“'+title+'”。左侧第5行显示该历史窗口的后续一期，右侧 *** 为下一期占位。共找到 '+groups.length+' 组。</div>'+groups.map(renderGroup).join('')
+  :'<div class="empty">'+(recentFour.length!==4||!consecutive(recentFour)?'福彩3D最近4期期号不连续或数据不足，暂不筛选。':'暂无连续4期逐期符合条件且有后续历史记录的匹配组。')+'</div>';
 }
 async function trySource(type){
  const file=type==='p3'?'pl3.json':'fc3d.json';
